@@ -40,7 +40,8 @@ jobs:
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
             <queries><package android:name="com.mojang.minecraftpe"/><package android:name="com.roblox.client"/></queries>
             <application android:label="VR Box Jocuri">
-              <activity android:name=".MainActivity" android:exported="true">
+              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape"
+                  android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
                   <category android:name="android.intent.category.LAUNCHER"/>
@@ -321,7 +322,8 @@ jobs:
                   | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                   PixelFormat.OPAQUE);
               eyes.setOnLongClickListener(v -> { stopSelf(); return true; });
-              p.screenOrientation = 6; // landscape
+              p.screenOrientation = 0; // fixed landscape
+              eyes.setKeepScreenOn(true);
               p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
               getSystemService(WindowManager.class).addView(eyes, p);
 
