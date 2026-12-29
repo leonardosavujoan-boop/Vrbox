@@ -40,7 +40,7 @@ jobs:
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
             <queries><package android:name="com.mojang.minecraftpe"/><package android:name="com.roblox.client"/></queries>
             <application android:label="VR Box Jocuri">
-              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape"
+              <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
                   android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -141,6 +141,18 @@ jobs:
               return true;
             }
 
+            @Override public void onWindowFocusChanged(boolean focus) {
+              super.onWindowFocusChanged(focus);
+              hideBars();
+            }
+
+            void hideBars() {
+              android.view.WindowInsetsController w = getWindow().getInsetsController();
+              if (w == null) return;
+              w.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+              w.hide(android.view.WindowInsets.Type.systemBars());
+            }
+
             RadioGroup choices(LinearLayout l, String title, String... names) {
               TextView t = new TextView(this);
               t.setText(title);
@@ -224,6 +236,7 @@ jobs:
                 Toast.makeText(this, "Jocul nu este instalat", Toast.LENGTH_LONG).show();
                 return;
               }
+              hideBars();
               startForegroundService(i);
             }
           }
