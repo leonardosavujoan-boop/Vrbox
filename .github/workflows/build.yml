@@ -1,0 +1,282 @@
+name: APK VR Box
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Creeaza proiectul
+        run: |
+          mkdir -p app/src/main/java/ro/vrbox
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+            namespace 'ro.vrbox'
+            compileSdk 34
+            defaultConfig { applicationId 'ro.vrbox'; minSdk 34; targetSdk 34; versionCode 1; versionName '1.0' }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+            <queries><package android:name="com.mojang.minecraftpe"/></queries>
+            <application android:label="VR Box Minecraft">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+              <service android:name=".VrService" android:foregroundServiceType="mediaProjection"/>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/ro/vrbox/MainActivity.java <<'EOF'
+          package ro.vrbox;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.media.projection.MediaProjectionManager;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.widget.*;
+
+          public class MainActivity extends Activity {
+            SeekBar size, gap;
+
+            @Override public void onCreate(Bundle b) {
+              super.onCreate(b);
+              LinearLayout l = new LinearLayout(this);
+              l.setOrientation(LinearLayout.VERTICAL);
+              l.setPadding(48, 96, 48, 48);
+              l.setBackgroundColor(0xFF101418);
+              TextView title = new TextView(this);
+              title.setText("VR BOX MINECRAFT\n\n1. Conecteaza controllerul\n2. Apasa VR LAUNCH\n3. Alege O singura aplicatie: Minecraft\n");
+              title.setTextSize(20);
+              title.setTextColor(0xFFFFFFFF);
+              l.addView(title);
+              size = bar(l, "Marime imagine", 50, 30);
+              gap = bar(l, "Distanta intre ochi", 200, 20);
+              Button go = new Button(this);
+              go.setText("VR LAUNCH");
+              go.setTextSize(24);
+              go.setTextColor(0xFFFFFFFF);
+              go.setBackgroundColor(0xFF2E7D32);
+              go.setOnClickListener(v -> start());
+              l.addView(go);
+              ScrollView s = new ScrollView(this);
+              s.setBackgroundColor(0xFF101418);
+              s.addView(l);
+              setContentView(s);
+              requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+            }
+
+            SeekBar bar(LinearLayout l, String name, int max, int value) {
+              TextView t = new TextView(this);
+              t.setText(name);
+              t.setTextColor(0xFFFFFFFF);
+              t.setTextSize(16);
+              t.setPadding(0, 32, 0, 8);
+              l.addView(t);
+              SeekBar s = new SeekBar(this);
+              s.setMax(max);
+              s.setProgress(value);
+              l.addView(s);
+              return s;
+            }
+
+            void start() {
+              if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "Permite afisarea peste alte aplicatii, apoi apasa iar", Toast.LENGTH_LONG).show();
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+                return;
+              }
+              Toast.makeText(this, "Alege O SINGURA APLICATIE, apoi Minecraft", Toast.LENGTH_LONG).show();
+              MediaProjectionManager m = getSystemService(MediaProjectionManager.class);
+              startActivityForResult(m.createScreenCaptureIntent(), 1);
+            }
+
+            @Override protected void onActivityResult(int req, int res, Intent data) {
+              if (req != 1 || res != RESULT_OK) return;
+              Intent i = new Intent(this, VrService.class);
+              i.putExtra("res", res);
+              i.putExtra("data", data);
+              i.putExtra("size", 50 + size.getProgress());
+              i.putExtra("gap", gap.getProgress());
+              startForegroundService(i);
+            }
+          }
+          EOF
+          cat > app/src/main/java/ro/vrbox/VrService.java <<'EOF'
+          package ro.vrbox;
+
+          import android.app.*;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.ServiceInfo;
+          import android.graphics.*;
+          import android.hardware.display.*;
+          import android.media.Image;
+          import android.media.ImageReader;
+          import android.media.projection.*;
+          import android.os.*;
+          import android.util.DisplayMetrics;
+          import android.view.*;
+
+          public class VrService extends Service {
+            MediaProjection projection;
+            VirtualDisplay display;
+            ImageReader reader;
+            Bitmap frame;
+            Eyes eyes;
+            int frameW, frameH, size, gap;
+            final Handler handler = new Handler(Looper.getMainLooper());
+
+            class Eyes extends View {
+              final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+              Eyes(Context c) { super(c); }
+              static final int N = 20;
+              final float[] mesh = new float[(N + 1) * (N + 1) * 2];
+              Bitmap crop;
+
+              @Override protected void onDraw(Canvas c) {
+                c.drawColor(Color.BLACK);
+                if (frame == null) return;
+                int cw = Math.min(frameW, (int) (frameH * 1.1f));
+                if (crop == null || crop.getWidth() != cw || crop.getHeight() != frameH)
+                  crop = Bitmap.createBitmap(cw, frameH, Bitmap.Config.ARGB_8888);
+                new Canvas(crop).drawBitmap(frame, -(frameW - cw) / 2f, 0, null);
+                float half = getWidth() / 2f;
+                float scale = Math.min(half / cw, (float) getHeight() / frameH) * size / 100f;
+                float w = cw * scale, h = frameH * scale, k = 0.15f;
+                for (int eye = 0; eye < 2; eye++) {
+                  float cx = half * eye + half / 2 + (eye == 0 ? 1 : -1) * (100 - gap);
+                  int i = 0;
+                  for (int y = 0; y <= N; y++) {
+                    for (int x = 0; x <= N; x++) {
+                      float nx = 2f * x / N - 1, ny = 2f * y / N - 1;
+                      float f = (1 + k) / (1 + k * (nx * nx + ny * ny));
+                      mesh[i++] = cx + nx * f * w / 2;
+                      mesh[i++] = getHeight() / 2f + ny * f * h / 2;
+                    }
+                  }
+                  c.save();
+                  c.clipRect(half * eye, 0, half * (eye + 1), getHeight());
+                  c.drawBitmapMesh(crop, N, N, mesh, 0, null, 0, paint);
+                  c.restore();
+                }
+                paint.setColor(Color.WHITE);
+                c.drawRect(half - 1, getHeight() * 0.65f, half + 1, getHeight(), paint);
+              }
+            }
+
+            @Override public int onStartCommand(Intent i, int flags, int id) {
+              if (i == null || "stop".equals(i.getAction())) { stopSelf(); return START_NOT_STICKY; }
+              if (projection != null) return START_NOT_STICKY;
+              size = i.getIntExtra("size", 90);
+              gap = i.getIntExtra("gap", 20);
+
+              getSystemService(NotificationManager.class).createNotificationChannel(
+                  new NotificationChannel("vr", "VR", NotificationManager.IMPORTANCE_LOW));
+              PendingIntent stop = PendingIntent.getService(this, 0,
+                  new Intent(this, VrService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
+              Notification n = new Notification.Builder(this, "vr")
+                  .setSmallIcon(android.R.drawable.ic_media_play)
+                  .setContentTitle("VR pornit")
+                  .setContentText("Apasa aici ca sa opresti")
+                  .setContentIntent(stop).build();
+              startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+
+              projection = getSystemService(MediaProjectionManager.class)
+                  .getMediaProjection(i.getIntExtra("res", 0), i.getParcelableExtra("data", Intent.class));
+              projection.registerCallback(new MediaProjection.Callback() {
+                @Override public void onStop() { stopSelf(); }
+                @Override public void onCapturedContentResize(int w, int h) { resize(w, h); }
+              }, handler);
+
+              eyes = new Eyes(this);
+              WindowManager.LayoutParams p = new WindowManager.LayoutParams(-1, -1,
+                  WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                  WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                  | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                  | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                  | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                  PixelFormat.OPAQUE);
+              p.screenOrientation = 6; // landscape
+              p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+              getSystemService(WindowManager.class).addView(eyes, p);
+
+              DisplayMetrics m = getResources().getDisplayMetrics();
+              resize(Math.max(m.widthPixels, m.heightPixels), Math.min(m.widthPixels, m.heightPixels));
+
+              handler.postDelayed(() -> {
+                Intent mc = getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
+                if (mc != null) startActivity(mc.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+              }, 1000);
+              return START_NOT_STICKY;
+            }
+
+            void resize(int w, int h) {
+              if (w <= 0 || h <= 0 || projection == null) return;
+              float k = Math.min(1f, 960f / w);
+              int nw = (int) (w * k), nh = (int) (h * k);
+              if (nw == frameW && nh == frameH) return;
+              frameW = nw;
+              frameH = nh;
+              ImageReader old = reader;
+              reader = ImageReader.newInstance(nw, nh, PixelFormat.RGBA_8888, 3);
+              reader.setOnImageAvailableListener(r -> {
+                try (Image img = r.acquireLatestImage()) {
+                  if (img == null) return;
+                  Image.Plane plane = img.getPlanes()[0];
+                  int stride = plane.getRowStride() / plane.getPixelStride();
+                  if (frame == null || frame.getWidth() != stride || frame.getHeight() != img.getHeight())
+                    frame = Bitmap.createBitmap(stride, img.getHeight(), Bitmap.Config.ARGB_8888);
+                  frame.copyPixelsFromBuffer(plane.getBuffer());
+                  eyes.invalidate();
+                }
+              }, handler);
+              int dpi = getResources().getDisplayMetrics().densityDpi;
+              if (display == null) {
+                display = projection.createVirtualDisplay("vr", nw, nh, dpi,
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, handler);
+              } else {
+                display.resize(nw, nh, dpi);
+                display.setSurface(reader.getSurface());
+              }
+              if (old != null) old.close();
+            }
+
+            @Override public void onDestroy() {
+              handler.removeCallbacksAndMessages(null);
+              if (eyes != null) getSystemService(WindowManager.class).removeView(eyes);
+              if (display != null) display.release();
+              if (reader != null) reader.close();
+              if (projection != null) projection.stop();
+            }
+
+            @Override public IBinder onBind(Intent i) { return null; }
+          }
+          EOF
+      - name: Construieste APK
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VRBox-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
