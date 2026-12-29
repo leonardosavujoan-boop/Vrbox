@@ -69,18 +69,24 @@ jobs:
             SeekBar size, gap;
             RadioGroup game, style;
             Preview preview;
+            TextView pad;
 
             @Override public void onCreate(Bundle b) {
               super.onCreate(b);
               LinearLayout l = new LinearLayout(this);
               l.setOrientation(LinearLayout.VERTICAL);
               l.setPadding(48, 96, 48, 48);
-              l.setBackgroundColor(0xFF101418);
               TextView title = new TextView(this);
               title.setText("VR BOX JOCURI\nPorneste Shizuku, alege jocul si stilul\n");
               title.setTextSize(20);
               title.setTextColor(0xFFFFFFFF);
               l.addView(title);
+              pad = new TextView(this);
+              pad.setTextSize(17);
+              pad.setTextColor(0xFFFFFFFF);
+              pad.setPadding(32, 32, 32, 32);
+              pad.setBackground(box(0xFF1C2733, 0xFF1C2733));
+              l.addView(pad);
               game = choices(l, "JOC", "Minecraft", "Roblox");
               style = choices(l, "STIL", "Lentile", "Clar (plat)", "Cinema");
               preview = new Preview(this);
@@ -92,14 +98,46 @@ jobs:
               go.setText("VR LAUNCH");
               go.setTextSize(24);
               go.setTextColor(0xFFFFFFFF);
-              go.setBackgroundColor(0xFF2E7D32);
+              go.setBackground(box(0xFF00C853, 0xFF00897B));
               go.setOnClickListener(v -> start());
               l.addView(go);
               ScrollView s = new ScrollView(this);
-              s.setBackgroundColor(0xFF101418);
+              s.setBackground(box(0xFF0B1020, 0xFF24143D));
               s.addView(l);
               setContentView(s);
               requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+            }
+
+            android.graphics.drawable.GradientDrawable box(int a, int b) {
+              android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(
+                  android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{a, b});
+              d.setCornerRadius(32);
+              return d;
+            }
+
+            @Override protected void onResume() {
+              super.onResume();
+              String found = null;
+              for (int id : android.view.InputDevice.getDeviceIds()) {
+                android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+                if (d != null && (d.getSources() & android.view.InputDevice.SOURCE_GAMEPAD)
+                    == android.view.InputDevice.SOURCE_GAMEPAD) found = d.getName();
+              }
+              pad.setText(found == null ? "Maneta: NECONECTATA"
+                  : "Maneta: " + found + "\nApasa butoanele ca sa le testezi");
+            }
+
+            @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+              if (!android.view.KeyEvent.isGamepadButton(e.getKeyCode())) return super.dispatchKeyEvent(e);
+              pad.setText("Buton primit: " + android.view.KeyEvent.keyCodeToString(e.getKeyCode()));
+              return true;
+            }
+
+            @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) {
+              if (!e.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(e);
+              pad.setText(String.format("Stick stanga: %.1f %.1f\nStick dreapta: %.1f %.1f",
+                  e.getAxisValue(0), e.getAxisValue(1), e.getAxisValue(11), e.getAxisValue(14)));
+              return true;
             }
 
             RadioGroup choices(LinearLayout l, String title, String... names) {
@@ -228,11 +266,11 @@ jobs:
                   crop = Bitmap.createBitmap(cw, frameH, Bitmap.Config.ARGB_8888);
                 new Canvas(crop).drawBitmap(frame, -(frameW - cw) / 2f, 0, null);
                 float half = getWidth() / 2f;
-                float scale = Math.min(half / cw, (float) getHeight() / frameH) * size / 100f;
+                float scale = getHeight() * 0.84f / frameH * size / 95f;
                 float w = cw * scale, h = frameH * scale, k = style == 1 ? 0.15f : 0f;
                 if (style == 3) { w *= 0.8f; h *= 0.8f; }
                 for (int eye = 0; eye < 2; eye++) {
-                  float cx = half * eye + half / 2 + (eye == 0 ? 1 : -1) * (20 - gap);
+                  float cx = half + (eye == 0 ? -1 : 1) * (getWidth() * 0.197f + gap - 20);
                   int i = 0;
                   for (int y = 0; y <= N; y++) {
                     for (int x = 0; x <= N; x++) {
@@ -287,7 +325,7 @@ jobs:
               p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
               getSystemService(WindowManager.class).addView(eyes, p);
 
-              reader = ImageReader.newInstance(frameW = 960, frameH = 720, PixelFormat.RGBA_8888, 3);
+              reader = ImageReader.newInstance(frameW = 720, frameH = 720, PixelFormat.RGBA_8888, 3);
               reader.setOnImageAvailableListener(r -> {
                 try (Image img = r.acquireLatestImage()) {
                   if (img == null) return;
@@ -311,7 +349,7 @@ jobs:
               try {
                 Intent mc = getPackageManager().getLaunchIntentForPackage(pkg);
                 String cmd = "am force-stop " + pkg + "; am start --display " + displayId
-                    + " -n '" + mc.getComponent().flattenToString() + "'";
+                    + " -n '" + mc.getComponent().flattenToString() + "'; sleep 6; input -d " + displayId + " tap 3 3";
                 java.lang.reflect.Method m = Shizuku.class.getDeclaredMethod(
                     "newProcess", String[].class, String[].class, String.class);
                 m.setAccessible(true);
