@@ -70,7 +70,7 @@ jobs:
               title.setTextSize(20);
               title.setTextColor(0xFFFFFFFF);
               l.addView(title);
-              size = bar(l, "Marime imagine", 50, 30);
+              size = bar(l, "Marime imagine", 50, 45);
               gap = bar(l, "Distanta intre ochi", 200, 20);
               Button go = new Button(this);
               go.setText("VR LAUNCH");
@@ -158,7 +158,7 @@ jobs:
               @Override protected void onDraw(Canvas c) {
                 c.drawColor(Color.BLACK);
                 if (frame == null) return;
-                int cw = Math.min(frameW, (int) (frameH * 1.1f));
+                int cw = frameW;
                 if (crop == null || crop.getWidth() != cw || crop.getHeight() != frameH)
                   crop = Bitmap.createBitmap(cw, frameH, Bitmap.Config.ARGB_8888);
                 new Canvas(crop).drawBitmap(frame, -(frameW - cw) / 2f, 0, null);
@@ -166,7 +166,7 @@ jobs:
                 float scale = Math.min(half / cw, (float) getHeight() / frameH) * size / 100f;
                 float w = cw * scale, h = frameH * scale, k = 0.15f;
                 for (int eye = 0; eye < 2; eye++) {
-                  float cx = half * eye + half / 2 + (eye == 0 ? 1 : -1) * (100 - gap);
+                  float cx = half * eye + half / 2 + (eye == 0 ? 1 : -1) * (20 - gap);
                   int i = 0;
                   for (int y = 0; y <= N; y++) {
                     for (int x = 0; x <= N; x++) {
@@ -181,6 +181,8 @@ jobs:
                   c.drawBitmapMesh(crop, N, N, mesh, 0, null, 0, paint);
                   c.restore();
                 }
+                paint.setColor(Color.MAGENTA);
+                c.drawRect(half - 12, getHeight() * 0.1f - 12, half + 12, getHeight() * 0.1f + 12, paint);
                 paint.setColor(Color.WHITE);
                 c.drawRect(half - 1, getHeight() * 0.65f, half + 1, getHeight(), paint);
               }
@@ -214,10 +216,10 @@ jobs:
               WindowManager.LayoutParams p = new WindowManager.LayoutParams(-1, -1,
                   WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                   WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                  | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                   | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
                   | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                   PixelFormat.OPAQUE);
+              eyes.setOnLongClickListener(v -> { stopSelf(); return true; });
               p.screenOrientation = 6; // landscape
               p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
               getSystemService(WindowManager.class).addView(eyes, p);
@@ -249,6 +251,14 @@ jobs:
                   if (frame == null || frame.getWidth() != stride || frame.getHeight() != img.getHeight())
                     frame = Bitmap.createBitmap(stride, img.getHeight(), Bitmap.Config.ARGB_8888);
                   frame.copyPixelsFromBuffer(plane.getBuffer());
+                  int px = frame.getPixel(frameW / 2, (int) (img.getHeight() * 0.1f));
+                  if (Color.red(px) > 230 && Color.green(px) < 30 && Color.blue(px) > 230) {
+                    android.widget.Toast.makeText(this, "Ai partajat tot ecranul. Alege O singura aplicatie!",
+                        android.widget.Toast.LENGTH_LONG).show();
+                    reader.setOnImageAvailableListener(null, null);
+                    stopSelf();
+                    return;
+                  }
                   eyes.invalidate();
                 }
               }, handler);
