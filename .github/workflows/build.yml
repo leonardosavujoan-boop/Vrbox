@@ -19,19 +19,24 @@ jobs:
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
           include ':app'
           EOF
+          echo 'android.useAndroidX=true' > gradle.properties
           cat > app/build.gradle <<'EOF'
           plugins { id 'com.android.application' version '8.5.2' }
           android {
             namespace 'ro.vrbox'
             compileSdk 34
-            defaultConfig { applicationId 'ro.vrbox'; minSdk 34; targetSdk 34; versionCode 1; versionName '1.0' }
+            defaultConfig { applicationId 'ro.vrbox'; minSdk 30; targetSdk 33; versionCode 1; versionName '1.0' }
+          }
+          dependencies {
+            implementation 'dev.rikka.shizuku:api:13.1.5'
+            implementation 'dev.rikka.shizuku:provider:13.1.5'
           }
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+            <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
             <queries><package android:name="com.mojang.minecraftpe"/></queries>
             <application android:label="VR Box Minecraft">
@@ -41,7 +46,10 @@ jobs:
                   <category android:name="android.intent.category.LAUNCHER"/>
                 </intent-filter>
               </activity>
-              <service android:name=".VrService" android:foregroundServiceType="mediaProjection"/>
+              <service android:name=".VrService"/>
+              <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="ro.vrbox.shizuku"
+                  android:multiprocess="false" android:enabled="true" android:exported="true"
+                  android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
             </application>
           </manifest>
           EOF
@@ -50,7 +58,8 @@ jobs:
 
           import android.app.Activity;
           import android.content.Intent;
-          import android.media.projection.MediaProjectionManager;
+          import android.content.pm.PackageManager;
+          import rikka.shizuku.Shizuku;
           import android.net.Uri;
           import android.os.Bundle;
           import android.provider.Settings;
@@ -66,7 +75,7 @@ jobs:
               l.setPadding(48, 96, 48, 48);
               l.setBackgroundColor(0xFF101418);
               TextView title = new TextView(this);
-              title.setText("VR BOX MINECRAFT\n\n1. Conecteaza controllerul\n2. Apasa VR LAUNCH\n3. Alege O singura aplicatie: Minecraft\n");
+              title.setText("VR BOX MINECRAFT\n\n1. Conecteaza controllerul\n2. Apasa VR LAUNCH\n3. Porneste intai Shizuku (salveaza si inchide Minecraft)\n");
               title.setTextSize(20);
               title.setTextColor(0xFFFFFFFF);
               l.addView(title);
@@ -107,16 +116,16 @@ jobs:
                     Uri.parse("package:" + getPackageName())));
                 return;
               }
-              Toast.makeText(this, "Alege O SINGURA APLICATIE, apoi Minecraft", Toast.LENGTH_LONG).show();
-              MediaProjectionManager m = getSystemService(MediaProjectionManager.class);
-              startActivityForResult(m.createScreenCaptureIntent(), 1);
-            }
-
-            @Override protected void onActivityResult(int req, int res, Intent data) {
-              if (req != 1 || res != RESULT_OK) return;
+              if (!Shizuku.pingBinder()) {
+                Toast.makeText(this, "Porneste Shizuku, apoi apasa iar", Toast.LENGTH_LONG).show();
+                return;
+              }
+              if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                Toast.makeText(this, "Permite accesul, apoi apasa iar", Toast.LENGTH_LONG).show();
+                Shizuku.requestPermission(1);
+                return;
+              }
               Intent i = new Intent(this, VrService.class);
-              i.putExtra("res", res);
-              i.putExtra("data", data);
               i.putExtra("size", 50 + size.getProgress());
               i.putExtra("gap", gap.getProgress());
               startForegroundService(i);
@@ -129,18 +138,16 @@ jobs:
           import android.app.*;
           import android.content.Context;
           import android.content.Intent;
-          import android.content.pm.ServiceInfo;
-          import android.graphics.*;
+                    import android.graphics.*;
           import android.hardware.display.*;
           import android.media.Image;
           import android.media.ImageReader;
-          import android.media.projection.*;
+          import rikka.shizuku.Shizuku;
           import android.os.*;
           import android.util.DisplayMetrics;
           import android.view.*;
 
           public class VrService extends Service {
-            MediaProjection projection;
             VirtualDisplay display;
             ImageReader reader;
             Bitmap frame;
@@ -181,8 +188,6 @@ jobs:
                   c.drawBitmapMesh(crop, N, N, mesh, 0, null, 0, paint);
                   c.restore();
                 }
-                paint.setColor(Color.MAGENTA);
-                c.drawRect(half - 12, getHeight() * 0.1f - 12, half + 12, getHeight() * 0.1f + 12, paint);
                 paint.setColor(Color.WHITE);
                 c.drawRect(half - 1, getHeight() * 0.65f, half + 1, getHeight(), paint);
               }
@@ -190,7 +195,7 @@ jobs:
 
             @Override public int onStartCommand(Intent i, int flags, int id) {
               if (i == null || "stop".equals(i.getAction())) { stopSelf(); return START_NOT_STICKY; }
-              if (projection != null) return START_NOT_STICKY;
+              if (display != null) return START_NOT_STICKY;
               size = i.getIntExtra("size", 90);
               gap = i.getIntExtra("gap", 20);
 
@@ -203,14 +208,7 @@ jobs:
                   .setContentTitle("VR pornit")
                   .setContentText("Apasa aici ca sa opresti")
                   .setContentIntent(stop).build();
-              startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
-
-              projection = getSystemService(MediaProjectionManager.class)
-                  .getMediaProjection(i.getIntExtra("res", 0), i.getParcelableExtra("data", Intent.class));
-              projection.registerCallback(new MediaProjection.Callback() {
-                @Override public void onStop() { stopSelf(); }
-                @Override public void onCapturedContentResize(int w, int h) { resize(w, h); }
-              }, handler);
+              startForeground(1, n);
 
               eyes = new Eyes(this);
               WindowManager.LayoutParams p = new WindowManager.LayoutParams(-1, -1,
@@ -224,53 +222,39 @@ jobs:
               p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
               getSystemService(WindowManager.class).addView(eyes, p);
 
-              DisplayMetrics m = getResources().getDisplayMetrics();
-              resize(Math.max(m.widthPixels, m.heightPixels), Math.min(m.widthPixels, m.heightPixels));
-
-              handler.postDelayed(() -> {
-                Intent mc = getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
-                if (mc != null) startActivity(mc.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-              }, 1000);
-              return START_NOT_STICKY;
-            }
-
-            void resize(int w, int h) {
-              if (w <= 0 || h <= 0 || projection == null) return;
-              float k = Math.min(1f, 960f / w);
-              int nw = (int) (w * k), nh = (int) (h * k);
-              if (nw == frameW && nh == frameH) return;
-              frameW = nw;
-              frameH = nh;
-              ImageReader old = reader;
-              reader = ImageReader.newInstance(nw, nh, PixelFormat.RGBA_8888, 3);
+              reader = ImageReader.newInstance(frameW = 1280, frameH = 720, PixelFormat.RGBA_8888, 3);
               reader.setOnImageAvailableListener(r -> {
                 try (Image img = r.acquireLatestImage()) {
                   if (img == null) return;
                   Image.Plane plane = img.getPlanes()[0];
                   int stride = plane.getRowStride() / plane.getPixelStride();
-                  if (frame == null || frame.getWidth() != stride || frame.getHeight() != img.getHeight())
-                    frame = Bitmap.createBitmap(stride, img.getHeight(), Bitmap.Config.ARGB_8888);
+                  if (frame == null || frame.getWidth() != stride)
+                    frame = Bitmap.createBitmap(stride, frameH, Bitmap.Config.ARGB_8888);
                   frame.copyPixelsFromBuffer(plane.getBuffer());
-                  int px = frame.getPixel(frameW / 2, (int) (img.getHeight() * 0.1f));
-                  if (Color.red(px) > 230 && Color.green(px) < 30 && Color.blue(px) > 230) {
-                    android.widget.Toast.makeText(this, "Ai partajat tot ecranul. Alege O singura aplicatie!",
-                        android.widget.Toast.LENGTH_LONG).show();
-                    reader.setOnImageAvailableListener(null, null);
-                    stopSelf();
-                    return;
-                  }
                   eyes.invalidate();
                 }
               }, handler);
-              int dpi = getResources().getDisplayMetrics().densityDpi;
-              if (display == null) {
-                display = projection.createVirtualDisplay("vr", nw, nh, dpi,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, handler);
-              } else {
-                display.resize(nw, nh, dpi);
-                display.setSurface(reader.getSurface());
+              display = getSystemService(DisplayManager.class).createVirtualDisplay("vr", frameW, frameH, 240,
+                  reader.getSurface(), DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                  | DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION
+                  | DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
+              launch(display.getDisplay().getDisplayId());
+              return START_NOT_STICKY;
+            }
+
+            void launch(int displayId) {
+              try {
+                Intent mc = getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
+                String cmd = "am force-stop com.mojang.minecraftpe; am start --display " + displayId
+                    + " -n '" + mc.getComponent().flattenToString() + "'";
+                java.lang.reflect.Method m = Shizuku.class.getDeclaredMethod(
+                    "newProcess", String[].class, String[].class, String.class);
+                m.setAccessible(true);
+                m.invoke(null, new String[]{"sh", "-c", cmd}, null, null);
+              } catch (Exception e) {
+                android.widget.Toast.makeText(this, "Eroare: " + e, android.widget.Toast.LENGTH_LONG).show();
+                stopSelf();
               }
-              if (old != null) old.close();
             }
 
             @Override public void onDestroy() {
@@ -278,7 +262,6 @@ jobs:
               if (eyes != null) getSystemService(WindowManager.class).removeView(eyes);
               if (display != null) display.release();
               if (reader != null) reader.close();
-              if (projection != null) projection.stop();
             }
 
             @Override public IBinder onBind(Intent i) { return null; }
