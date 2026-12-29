@@ -38,8 +38,8 @@ jobs:
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
             <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-            <queries><package android:name="com.mojang.minecraftpe"/></queries>
-            <application android:label="VR Box Minecraft">
+            <queries><package android:name="com.mojang.minecraftpe"/><package android:name="com.roblox.client"/></queries>
+            <application android:label="VR Box Jocuri">
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
@@ -67,6 +67,8 @@ jobs:
 
           public class MainActivity extends Activity {
             SeekBar size, gap;
+            RadioGroup game, style;
+            Preview preview;
 
             @Override public void onCreate(Bundle b) {
               super.onCreate(b);
@@ -75,10 +77,15 @@ jobs:
               l.setPadding(48, 96, 48, 48);
               l.setBackgroundColor(0xFF101418);
               TextView title = new TextView(this);
-              title.setText("VR BOX MINECRAFT\n\n1. Conecteaza controllerul\n2. Apasa VR LAUNCH\n3. Porneste intai Shizuku (salveaza si inchide Minecraft)\n");
+              title.setText("VR BOX JOCURI\nPorneste Shizuku, alege jocul si stilul\n");
               title.setTextSize(20);
               title.setTextColor(0xFFFFFFFF);
               l.addView(title);
+              game = choices(l, "JOC", "Minecraft", "Roblox");
+              style = choices(l, "STIL", "Lentile", "Clar (plat)", "Cinema");
+              preview = new Preview(this);
+              l.addView(preview, new LinearLayout.LayoutParams(-1, 360));
+              style.setOnCheckedChangeListener((g, id) -> preview.invalidate());
               size = bar(l, "Marime imagine", 50, 45);
               gap = bar(l, "Distanta intre ochi", 200, 20);
               Button go = new Button(this);
@@ -93,6 +100,50 @@ jobs:
               s.addView(l);
               setContentView(s);
               requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+            }
+
+            RadioGroup choices(LinearLayout l, String title, String... names) {
+              TextView t = new TextView(this);
+              t.setText(title);
+              t.setTextColor(0xFF66BB6A);
+              t.setTextSize(18);
+              t.setPadding(0, 32, 0, 8);
+              l.addView(t);
+              RadioGroup g = new RadioGroup(this);
+              for (int n = 0; n < names.length; n++) {
+                RadioButton r = new RadioButton(this);
+                r.setId(n + 1);
+                r.setText(names[n]);
+                r.setTextSize(18);
+                r.setTextColor(0xFFFFFFFF);
+                g.addView(r);
+              }
+              g.check(1);
+              l.addView(g);
+              return g;
+            }
+
+            class Preview extends android.view.View {
+              final android.graphics.Paint p = new android.graphics.Paint(1);
+              Preview(android.content.Context c) { super(c); }
+              @Override protected void onDraw(android.graphics.Canvas c) {
+                c.drawColor(0xFF000000);
+                int s = style.getCheckedRadioButtonId();
+                float half = getWidth() / 2f;
+                float w = half * (s == 3 ? 0.7f : 0.9f), h = w * 0.75f;
+                for (int e = 0; e < 2; e++) {
+                  float x = half * e + (half - w) / 2, y = (getHeight() - h) / 2;
+                  float r = s == 1 ? 60 : 4;
+                  if (s == 3) {
+                    p.setColor(0xFF7E57C2);
+                    c.drawRect(x - 8, y - 8, x + w + 8, y + h + 8, p);
+                  }
+                  p.setColor(0xFF64B5F6);
+                  c.drawRoundRect(x, y, x + w, y + h, r, r, p);
+                  p.setColor(0xFF558B2F);
+                  c.drawRect(x, y + h * 0.65f, x + w, y + h - r / 2, p);
+                }
+              }
             }
 
             SeekBar bar(LinearLayout l, String name, int max, int value) {
@@ -128,6 +179,12 @@ jobs:
               Intent i = new Intent(this, VrService.class);
               i.putExtra("size", 50 + size.getProgress());
               i.putExtra("gap", gap.getProgress());
+              i.putExtra("style", style.getCheckedRadioButtonId());
+              i.putExtra("pkg", game.getCheckedRadioButtonId() == 2 ? "com.roblox.client" : "com.mojang.minecraftpe");
+              if (getPackageManager().getLaunchIntentForPackage(i.getStringExtra("pkg")) == null) {
+                Toast.makeText(this, "Jocul nu este instalat", Toast.LENGTH_LONG).show();
+                return;
+              }
               startForegroundService(i);
             }
           }
@@ -152,7 +209,8 @@ jobs:
             ImageReader reader;
             Bitmap frame;
             Eyes eyes;
-            int frameW, frameH, size, gap;
+            int frameW, frameH, size, gap, style;
+            String pkg;
             final Handler handler = new Handler(Looper.getMainLooper());
 
             class Eyes extends View {
@@ -171,7 +229,8 @@ jobs:
                 new Canvas(crop).drawBitmap(frame, -(frameW - cw) / 2f, 0, null);
                 float half = getWidth() / 2f;
                 float scale = Math.min(half / cw, (float) getHeight() / frameH) * size / 100f;
-                float w = cw * scale, h = frameH * scale, k = 0.15f;
+                float w = cw * scale, h = frameH * scale, k = style == 1 ? 0.15f : 0f;
+                if (style == 3) { w *= 0.8f; h *= 0.8f; }
                 for (int eye = 0; eye < 2; eye++) {
                   float cx = half * eye + half / 2 + (eye == 0 ? 1 : -1) * (20 - gap);
                   int i = 0;
@@ -185,6 +244,10 @@ jobs:
                   }
                   c.save();
                   c.clipRect(half * eye, 0, half * (eye + 1), getHeight());
+                  if (style == 3) {
+                    paint.setColor(0xFF7E57C2);
+                    c.drawRect(cx - w / 2 - 8, getHeight() / 2f - h / 2 - 8, cx + w / 2 + 8, getHeight() / 2f + h / 2 + 8, paint);
+                  }
                   c.drawBitmapMesh(crop, N, N, mesh, 0, null, 0, paint);
                   c.restore();
                 }
@@ -198,6 +261,8 @@ jobs:
               if (display != null) return START_NOT_STICKY;
               size = i.getIntExtra("size", 90);
               gap = i.getIntExtra("gap", 20);
+              style = i.getIntExtra("style", 1);
+              pkg = i.getStringExtra("pkg");
 
               getSystemService(NotificationManager.class).createNotificationChannel(
                   new NotificationChannel("vr", "VR", NotificationManager.IMPORTANCE_LOW));
@@ -222,7 +287,7 @@ jobs:
               p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
               getSystemService(WindowManager.class).addView(eyes, p);
 
-              reader = ImageReader.newInstance(frameW = 1280, frameH = 720, PixelFormat.RGBA_8888, 3);
+              reader = ImageReader.newInstance(frameW = 960, frameH = 720, PixelFormat.RGBA_8888, 3);
               reader.setOnImageAvailableListener(r -> {
                 try (Image img = r.acquireLatestImage()) {
                   if (img == null) return;
@@ -244,8 +309,8 @@ jobs:
 
             void launch(int displayId) {
               try {
-                Intent mc = getPackageManager().getLaunchIntentForPackage("com.mojang.minecraftpe");
-                String cmd = "am force-stop com.mojang.minecraftpe; am start --display " + displayId
+                Intent mc = getPackageManager().getLaunchIntentForPackage(pkg);
+                String cmd = "am force-stop " + pkg + "; am start --display " + displayId
                     + " -n '" + mc.getComponent().flattenToString() + "'";
                 java.lang.reflect.Method m = Shizuku.class.getDeclaredMethod(
                     "newProcess", String[].class, String[].class, String.class);
