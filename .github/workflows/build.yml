@@ -1,4 +1,4 @@
-name: VR Box SMS
+name: APK VR Box
 on: [push, workflow_dispatch]
 jobs:
   build:
