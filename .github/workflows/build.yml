@@ -1,206 +1,169 @@
-name: APK Mana
-on:
-  workflow_dispatch:
-  push:
-    paths: ['.github/workflows/mana.yml']
+name: APK VR Box
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: '17'}
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-        with: {gradle-version: '8.7'}
-      - name: Proiect
+        with:
+          gradle-version: '8.7'
+      - name: Creeaza proiectul
         run: |
-          mkdir -p app/src/main/java/ro/mana app/src/main/assets
-          curl -fLo app/src/main/assets/hand.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
-          echo 'android.useAndroidX=true' > gradle.properties
-          cat > settings.gradle <<'EOF'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-          include ':app'
-          EOF
-          cat > app/build.gradle <<'EOF'
-          plugins { id 'com.android.application' version '8.5.2' }
-          android {
-            namespace 'ro.mana'
-            compileSdk 34
-            defaultConfig { applicationId 'ro.mana'; minSdk 30; targetSdk 33; versionCode 1; versionName '1.0' }
-            androidResources { noCompress 'task' }
-          }
-          dependencies { implementation 'com.google.mediapipe:tasks-vision:0.10.14' }
-          EOF
-          cat > app/src/main/AndroidManifest.xml <<'EOF'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.CAMERA"/>
-            <application android:label="Test Mana">
-              <activity android:name=".Main" android:exported="true" android:screenOrientation="landscape"
-                  android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
-                <intent-filter>
-                  <action android:name="android.intent.action.MAIN"/>
-                  <category android:name="android.intent.category.LAUNCHER"/>
-                </intent-filter>
-              </activity>
-            </application>
-          </manifest>
-          EOF
-          cat > app/src/main/java/ro/mana/Main.java <<'EOF'
-          package ro.mana;
-
-          import android.app.Activity;
-          import android.graphics.*;
-          import android.hardware.camera2.*;
-          import android.os.*;
-          import android.view.*;
-          import android.widget.FrameLayout;
-          import com.google.mediapipe.framework.image.BitmapImageBuilder;
-          import com.google.mediapipe.tasks.core.BaseOptions;
-          import com.google.mediapipe.tasks.vision.core.RunningMode;
-          import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker;
-          import com.google.mediapipe.tasks.components.containers.NormalizedLandmark;
-          import java.util.*;
-
-          public class Main extends Activity {
-            TextureView camera;
-            View screen;
-            HandLandmarker hands;
-            CameraDevice device;
-            Bitmap frame;
-            List<List<NormalizedLandmark>> found = new ArrayList<>();
-            long took;
-            final Handler handler = new Handler(Looper.getMainLooper());
-            final Paint paint = new Paint(3);
-
-            @Override public void onCreate(Bundle b) {
-              super.onCreate(b);
-              if (checkSelfPermission("android.permission.CAMERA") != 0) {
-                requestPermissions(new String[]{"android.permission.CAMERA"}, 1);
-                return;
-              }
-              hands = HandLandmarker.createFromOptions(this, HandLandmarker.HandLandmarkerOptions.builder()
-                  .setBaseOptions(BaseOptions.builder().setModelAssetPath("hand.task").build())
-                  .setRunningMode(RunningMode.VIDEO).setNumHands(2).build());
-              camera = new TextureView(this);
-              screen = new View(this) {
-                @Override protected void onDraw(Canvas c) {
-                  c.drawColor(Color.BLACK);
-                  int w = getWidth() / 2, h = (int) (getHeight() * 0.7f);
-                  for (int eye = 0; eye < 2; eye++) {
-                    c.save();
-                    c.translate(eye * w, (getHeight() - h) / 2f);
-                    c.clipRect(0, 0, w, h);
-                    show(c, w, h);
-                    c.restore();
-                  }
-                }
-              };
-              FrameLayout f = new FrameLayout(this);
-              f.addView(camera);
-              f.addView(screen);
-              f.setKeepScreenOn(true);
-              setContentView(f);
-            }
-
-            @Override public void onRequestPermissionsResult(int r, String[] p, int[] g) {
-              if (g.length > 0 && g[0] == 0) recreate();
-            }
-
-            final Runnable loop = new Runnable() {
-              @Override public void run() {
-                if (camera.isAvailable()) {
-                  if (device == null) open();
-                  Bitmap raw = camera.getBitmap(360, 480);
-                  Matrix m = new Matrix();
-                  m.postRotate(getDisplay().getRotation() == Surface.ROTATION_270 ? 90 : -90);
-                  frame = Bitmap.createBitmap(raw, 0, 0, 360, 480, m, true);
-                  long start = SystemClock.uptimeMillis();
-                  found = hands.detectForVideo(new BitmapImageBuilder(frame).build(), start).landmarks();
-                  took = SystemClock.uptimeMillis() - start;
-                  screen.invalidate();
-                }
-                handler.postDelayed(this, 40);
-              }
-            };
-
-            boolean opening;
-            void open() {
-              if (opening) return;
-              opening = true;
-              try {
-                camera.getSurfaceTexture().setDefaultBufferSize(640, 480);
-                getSystemService(CameraManager.class).openCamera("0", new CameraDevice.StateCallback() {
-                  @Override public void onOpened(CameraDevice d) {
-                    device = d;
-                    try {
-                      Surface s = new Surface(camera.getSurfaceTexture());
-                      CaptureRequest.Builder request = d.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
-                      request.addTarget(s);
-                      d.createCaptureSession(Arrays.asList(s), new CameraCaptureSession.StateCallback() {
-                        @Override public void onConfigured(CameraCaptureSession cs) {
-                          try { cs.setRepeatingRequest(request.build(), null, handler); } catch (Exception e) {}
-                        }
-                        @Override public void onConfigureFailed(CameraCaptureSession cs) {}
-                      }, handler);
-                    } catch (Exception e) {}
-                  }
-                  @Override public void onDisconnected(CameraDevice d) { d.close(); }
-                  @Override public void onError(CameraDevice d, int code) { d.close(); }
-                }, handler);
-              } catch (SecurityException | CameraAccessException e) {}
-            }
-
-            void show(Canvas c, int w, int h) {
-              if (frame != null) c.drawBitmap(frame, null, new Rect(0, 0, w, h), paint);
-              String[] names = {"MERGI", "SARI"};
-              String status = found.isEmpty() ? "Arata mainile" : "Prinde un buton cu doua degete";
-              paint.setTextAlign(Paint.Align.CENTER);
-              for (int i = 0; i < 2; i++) {
-                RectF r = new RectF(w * (i == 0 ? 0.05f : 0.67f), h * 0.3f, w * (i == 0 ? 0.33f : 0.95f), h * 0.6f);
-                boolean over = false, pressed = false;
-                for (List<NormalizedLandmark> a : found) {
-                  if (!r.contains(a.get(8).x() * w, a.get(8).y() * h)) continue;
-                  over = true;
-                  if (Math.hypot(a.get(4).x() - a.get(8).x(), a.get(4).y() - a.get(8).y()) < 0.07) pressed = true;
-                }
-                if (pressed) status = names[i] + " APASAT!";
-                paint.setColor(pressed ? 0xFF00C853 : over ? 0xCCFF9800 : 0x887C3AED);
-                c.drawRoundRect(r, 30, 30, paint);
-                paint.setColor(Color.WHITE);
-                paint.setTextSize(36);
-                c.drawText(names[i], r.centerX(), r.centerY() + 12, paint);
-              }
-              int[][] fingers = {{0,1,2,3,4}, {0,5,6,7,8}, {9,10,11,12}, {13,14,15,16}, {0,17,18,19,20}, {5,9,13,17}};
-              paint.setColor(0xFF22D3EE);
-              paint.setStrokeWidth(6);
-              for (List<NormalizedLandmark> a : found) {
-                for (int[] f : fingers)
-                  for (int n = 1; n < f.length; n++)
-                    c.drawLine(a.get(f[n - 1]).x() * w, a.get(f[n - 1]).y() * h,
-                        a.get(f[n]).x() * w, a.get(f[n]).y() * h, paint);
-                for (NormalizedLandmark p : a) c.drawCircle(p.x() * w, p.y() * h, 8, paint);
-              }
-              paint.setColor(Color.WHITE);
-              paint.setTextSize(28);
-              c.drawText(status + "  (" + took + " ms)", w / 2f, h - 20, paint);
-            }
-
-            @Override protected void onResume() {
-              super.onResume();
-              if (camera != null) handler.post(loop);
-            }
-
-            @Override protected void onPause() {
-              super.onPause();
-              handler.removeCallbacks(loop);
-              if (device != null) device.close();
-              device = null;
-              opening = false;
-            }
-          }
-          EOF
-      - run: gradle assembleDebug
+          echo "$DATA" | base64 -d | xz -d > gen.sh
+          bash -e gen.sh
+      - name: Construieste APK
+        run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Mana-APK
+          name: VRBox-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+    env:
+      DATA: |
+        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
+        AddTlPIBAF2tpC6xxGf7AgAAAAAEWVo=
