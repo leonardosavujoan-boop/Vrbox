@@ -1,4 +1,4 @@
-name: APK VR Box
+name: VR Box SMS
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -14,6 +14,50 @@ jobs:
       - name: Creeaza proiectul
         run: |
           mkdir -p app/src/main/java/ro/vrbox
+          mkdir -p app/src/main/res/drawable-nodpi
+          base64 -d > app/src/main/res/drawable-nodpi/icon.jpg <<'EOF'
+          /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAcFBQYFBAcGBgYIBwcICxILCwoKCxYPEA0SGhYbGhkW
+          GRgcICgiHB4mHhgZIzAkJiorLS4tGyIyNTEsNSgsLSz/2wBDAQcICAsJCxULCxUsHRkdLCwsLCws
+          LCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCz/wAARCABgAGADASIA
+          AhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQA
+          AAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3
+          ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWm
+          p6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEA
+          AwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSEx
+          BhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElK
+          U1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3
+          uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD5uooo
+          oAKKKKACigDJrXg8PTTRK8lxBblwGCyE5x6kAHFNJsTdjIorsrHRLaz2hDDcTHoxIyT7A9KqanrU
+          EGYUjSeQcEFQVWny23Fe+xzFFXpZFmO5oo8H+4oX+VU3XY5HUdjSaKG0UUUgFAzT1jLdBToY97hQ
+          M54xX0X4I+DXhrR9LgvfHNxH9vnUSLYNNsESnpv2/MW9uAPerjFbsiUmtEfOjQso5GKls9Pn1C4W
+          KBCxPVsHavuSK+xrLwr8LdwW20zQg46FgA35sc1pz/D3wxqMQEUEiR+ltdMqfkDg1SUepLcuh8eH
+          wusYDNqETYOGVUYN+Ga1WMmBidmAHAkAfH5ivoLXvgJpeqy+Zaa1e2bKMIjIkir/ACP61yN7+znr
+          wO2212xuYjwweN4mI78jcKTa6FRv1PEb/VZlRo7XZtfgypFtOO+D/hVfSPDOta95h0vS7u9WIgOY
+          YiwUnpk9q9X1H4DeLrJQLW3E0a9oLhG/Q4NYraJ4o8HOHkN5psuflDxldxxjqCAaOUOYxdc+GviD
+          QUtlawnvA8CySPAm8Ruc5jOM5I45rFfwxqT6Hean9neOOwZVmSRGVwrHAYAjkZ4Ppmu4HjDxoU5u
+          nnA9Wz/MVNZfE7U7Zmt9Xsorq2kBSVJEGCp4I9OnqKTQJnklFdP4si0i61JJtF05tMjZMtEZS6Od
+          xwyE8jIxkHoQa5p0aNirqVI7GoLOr+HsCjxEmpyLG66cDOkbjIeUYEYI9A5Un6V7LH4hW1yWzNKx
+          3SSyHLOx6kn1NeN+DX2abqTj7yhD/wCPrW4dTuCcl+D0GKtbEM9g0C4k8UaktlFDCMgs7OMhVHU1
+          28fgHSlUHz7lJP70TCP+VcJ8EneaPVruTBZfLiU46A7if5CvVWuRGpZ2VVHUk4ApsFqZP/CLX9uP
+          9B8U6nDjospEo/Wo2t/HNp/qNY0y/Udri3KE/itbnn9fbg+1I1x6UhnOv4q8Yaac6j4SW8iHWTT5
+          95/75OTV7S/GPhzxckumSJtuCCJLG8j2vjv8p4P4VomYnvXF/EjQf7T0OTWLHMOs6Yv2iC4ThyF5
+          Kk9+MkehHuaLIWp5t4+8IyaF4pe2sZSunzr50AJyVBOCue+CPyxXODS7C0Qy3rCbAyQehFdn8S9f
+          k1L4f+HPEKEI8zBZce+3cPpkNXmeo3byQyAk42kUNt7jSS2MO8Ec80sNsD5SSloif4VPUfy/Kqmq
+          iF9Pt2ih2lMBpD95sjP5elS2bf6NnP8ADVW+mxpsUXYlT+Sf/XpAy/4SnIurmy/5+YW2+pZcMB+O
+          01r+YAeDx2rlLCWS2uoriFzHLEwdHHVWByDXcRxad4hUT2d1BpmoNzLaznZC7dzE/RQf7rdOxxVK
+          LsS2rnqvwOvYzb6va5AfdFLj2+Yf4V6ncRR3VrLbyrujlQow9iMV82+GbvxB4E1+PUn0q4ltSDHM
+          IxvWVD6MuRkcEfSvatF8feH9dRfsmpQiY9YJmEcqn0Kn+maRSdtUWf7Bewu2uYJpZHa3ePIB3NIy
+          Eb2I7ljn2/AVhW58S6fHGlxeahK6E8wyxyKoz829ZAGY7cFME8+ldoLkEZ7U7zwwxnIpJJbGk6kq
+          jvIpeHby+u9HWTUyPtgkZJAqBVGOm0gkMCOc++O1WtTYNpN4D0MEgP8A3yachRBhFVQTnCgCsbxf
+          qsel+DtWvJGCiO1kx9SMAfmRTMzxXWLpj8A9EJwWS8ZVyM92rjrx1eJ1zgkEZrpfEsxsfhV4UsGw
+          JJpHnYEZ465/8erz+4v1mkMYkCr3agBju8NqUjbrxuFZ8zySbQ7Fto2r7CtCQqEG35h61QlIJ4pu
+          NiVK7HQvhgBWqqIYsO/XtWLE21s1a84nvSUiuVGzY6hqGmuG07VLm1I7RykD8ula/wDwmetyKF1C
+          DTtWQf8AP1aqW/76GDXNWgEj/MeK1BbxY4bBoCx0Vh47tbUj/iWahph7tpuoOq/98NxXVab8Sd5C
+          w+KZ4z2TVLFXH/faba8xNuR0bP1oERHVQfpVRt1Jlfoe4r441pYwY5fDt5noyXTx5/Dmud8RXmp+
+          KFjj8Qarp1npUTCR7OycsZSOm52ryueKMjlazprVG6U5W6Exv1N34geKIdc1eGCwYfYrKIQxsvAP
+          OTj26D8K5JV4zUpg2NhqGIVayZqIJCFIzxUTtmms1N60XCwA4p4fFMopDLUNyUPWra6gR3rKoyaA
+          NpdSPrTxqXvWHuPrS7z607gbbagGHNVZrgE5FZ28+tJuJouFizNPuwagZyTTM5opAFFFFAH/2Q==
+          EOF
           cat > settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
@@ -38,8 +82,8 @@ jobs:
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
             <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-            <queries><package android:name="com.mojang.minecraftpe"/><package android:name="com.roblox.client"/></queries>
-            <application android:label="VR Box Jocuri">
+            <queries><package android:name="com.mojang.minecraftpe"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+            <application android:label="Vr Box SBS" android:icon="@drawable/icon">
               <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
                   android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation">
                 <intent-filter>
@@ -67,45 +111,185 @@ jobs:
           import android.widget.*;
 
           public class MainActivity extends Activity {
-            SeekBar size, gap;
-            RadioGroup game, style;
+            SeekBar size, gap, up, curve;
+            CheckBox hud, bright, line, vivid;
+            RadioGroup theme, bgc, framec;
+            int a1, a2;
+            final int[][] themes = {{0xFF7C3AED, 0xFF06B6D4}, {0xFFDC2626, 0xFFF97316}, {0xFF16A34A, 0xFF84CC16}, {0xFFDB2777, 0xFF9333EA}};
+            final int[] backs = {0xFF000000, 0xFF071226, 0xFF160A24};
+            final int[] frames = {0xFF7E57C2, 0xFFEF4444, 0xFF22C55E, 0xFFFFFFFF};
+            RadioGroup style;
+            Spinner game;
+            final java.util.List<String> packages = new java.util.ArrayList<>();
             Preview preview;
             TextView pad;
 
-            @Override public void onCreate(Bundle b) {
-              super.onCreate(b);
+            @Override protected void onPause() {
+              super.onPause();
+              getSharedPreferences("o", 0).edit()
+                  .putInt("size", size.getProgress()).putInt("gap", gap.getProgress())
+                  .putInt("up", up.getProgress()).putInt("curve", curve.getProgress())
+                  .putBoolean("hud", hud.isChecked()).putBoolean("bright", bright.isChecked())
+                  .putBoolean("line", line.isChecked()).putBoolean("vivid", vivid.isChecked()).putInt("theme", theme.getCheckedRadioButtonId())
+                  .putInt("bg", bgc.getCheckedRadioButtonId()).putInt("frame", framec.getCheckedRadioButtonId())
+                  .putInt("style", style.getCheckedRadioButtonId())
+                  .putString("pkg", packages.get(game.getSelectedItemPosition())).apply();
+            }
+
+            LinearLayout card(LinearLayout parent, String title) {
+              LinearLayout c = new LinearLayout(this);
+              c.setOrientation(LinearLayout.VERTICAL);
+              c.setPadding(36, 28, 36, 28);
+              c.setBackground(box(0xFF151C2E, 0xFF1B2238));
+              LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+              lp.setMargins(0, 0, 0, 24);
+              parent.addView(c, lp);
+              if (title != null) label(c, title, 13, 0xFF22D3EE);
+              return c;
+            }
+
+            void label(LinearLayout l, String text, int sp, int color) {
+              TextView t = new TextView(this);
+              t.setText(text);
+              t.setTextSize(sp);
+              t.setTextColor(color);
+              t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
+              t.setPadding(0, 0, 0, 12);
+              l.addView(t);
+            }
+
+            LinearLayout column(LinearLayout row, float weight) {
+              ScrollView sv = new ScrollView(this);
               LinearLayout l = new LinearLayout(this);
               l.setOrientation(LinearLayout.VERTICAL);
-              l.setPadding(48, 96, 48, 48);
-              TextView title = new TextView(this);
-              title.setText("VR BOX JOCURI\nPorneste Shizuku, alege jocul si stilul\n");
-              title.setTextSize(20);
-              title.setTextColor(0xFFFFFFFF);
-              l.addView(title);
-              pad = new TextView(this);
-              pad.setTextSize(17);
-              pad.setTextColor(0xFFFFFFFF);
-              pad.setPadding(32, 32, 32, 32);
-              pad.setBackground(box(0xFF1C2733, 0xFF1C2733));
-              l.addView(pad);
-              game = choices(l, "JOC", "Minecraft", "Roblox");
-              style = choices(l, "STIL", "Lentile", "Clar (plat)", "Cinema");
-              preview = new Preview(this);
-              l.addView(preview, new LinearLayout.LayoutParams(-1, 360));
-              style.setOnCheckedChangeListener((g, id) -> preview.invalidate());
-              size = bar(l, "Marime imagine", 50, 45);
-              gap = bar(l, "Distanta intre ochi", 200, 20);
+              l.setPadding(24, 24, 24, 24);
+              sv.addView(l);
+              row.addView(sv, new LinearLayout.LayoutParams(0, -1, weight));
+              return l;
+            }
+
+            @Override public void onCreate(Bundle b) {
+              super.onCreate(b);
+              int t = getSharedPreferences("o", 0).getInt("theme", 1);
+              a1 = themes[t - 1][0];
+              a2 = themes[t - 1][1];
+              LinearLayout row = new LinearLayout(this);
+              row.setBackground(new android.graphics.drawable.GradientDrawable(
+                  android.graphics.drawable.GradientDrawable.Orientation.TL_BR, new int[]{0xFF070A14, 0xFF1E1040}));
+              LinearLayout left = column(row, 1f), right = column(row, 1.2f);
+
+              LinearLayout head = new LinearLayout(this);
+              head.setGravity(16);
+              head.setPadding(0, 0, 0, 24);
+              ImageView logo = new ImageView(this);
+              logo.setImageResource(getApplicationInfo().icon);
+              logo.setBackground(box(0xFF000000, 0xFF000000));
+              logo.setClipToOutline(true);
+              head.addView(logo, new LinearLayout.LayoutParams(120, 120));
+              LinearLayout names = new LinearLayout(this);
+              names.setOrientation(LinearLayout.VERTICAL);
+              names.setPadding(28, 0, 0, 0);
+              label(names, "Vr Box SBS", 28, 0xFFFFFFFF);
+              label(names, "Jocurile tale, pe ecran mare", 14, 0xFF94A3B8);
+              head.addView(names);
+              left.addView(head);
+
+              LinearLayout c = card(left, "APLICATIA");
+              game = apps();
+              final Button pick = new Button(this);
+              pick.setAllCaps(false);
+              pick.setTextSize(18);
+              pick.setTextColor(0xFFFFFFFF);
+              pick.setStateListAnimator(null);
+              pick.setBackground(box(0xFF26304A, 0xFF334155));
+              pick.setOnClickListener(v -> {
+                String[] all = new String[game.getCount()];
+                for (int n = 0; n < all.length; n++) all[n] = (String) game.getItemAtPosition(n);
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("Alege aplicatia (" + all.length + ")")
+                    .setItems(all, (d, which) -> {
+                      game.setSelection(which);
+                      pick.setText("Alege aplicatia: " + all[which]);
+                    })
+                    .show();
+              });
+              c.addView(pick, new LinearLayout.LayoutParams(-1, 140));
+
               Button go = new Button(this);
-              go.setText("VR LAUNCH");
-              go.setTextSize(24);
+              go.setText("\u25B6  VR LAUNCH");
+              go.setTextSize(22);
               go.setTextColor(0xFFFFFFFF);
-              go.setBackground(box(0xFF00C853, 0xFF00897B));
+              go.setStateListAnimator(null);
+              go.setBackground(box(a1, a2));
               go.setOnClickListener(v -> start());
-              l.addView(go);
-              ScrollView s = new ScrollView(this);
-              s.setBackground(box(0xFF0B1020, 0xFF24143D));
-              s.addView(l);
-              setContentView(s);
+              LinearLayout.LayoutParams big = new LinearLayout.LayoutParams(-1, 150);
+              big.setMargins(0, 0, 0, 24);
+              left.addView(go, big);
+
+              pad = new TextView(this);
+              pad.setTextSize(15);
+              pad.setTextColor(0xFFCBD5E1);
+              card(left, "CONTROLLER").addView(pad);
+              label(left, "Porneste Shizuku inainte. Iesi din VR cu 5 atingeri rapide.", 12, 0xFF94A3B8);
+
+              c = card(right, "PREVIZUALIZARE");
+              preview = new Preview(this);
+              c.addView(preview, new LinearLayout.LayoutParams(-1, 320));
+              c = card(right, null);
+              style = choices(c, "STIL", "Lentile", "Clar", "Cinema");
+              style.setOnCheckedChangeListener((g, id) -> preview.invalidate());
+
+              c = card(right, "IMAGINE");
+              size = bar(c, "Marime", 50, 45);
+              gap = bar(c, "Distanta intre ochi", 200, 20);
+              up = bar(c, "Pozitie sus / jos", 100, 50);
+              curve = bar(c, "Curbura lentilelor", 30, 15);
+
+              c = card(right, "OPTIUNI");
+              hud = check(c, "Ceas si baterie in VR");
+              bright = check(c, "Luminozitate maxima");
+
+              c = card(right, "PERSONALIZEAZA");
+              theme = choices(c, "Culoarea aplicatiei", "Violet", "Foc", "Verde", "Roz");
+              bgc = choices(c, "Fundal in VR", "Negru", "Albastru", "Mov");
+              framec = choices(c, "Rama (stil Cinema)", "Mov", "Rosu", "Verde", "Alb");
+              line = check(c, "Linie alba intre ochi");
+              vivid = check(c, "Culori vii in joc");
+              vivid.setChecked(getSharedPreferences("o", 0).getBoolean("vivid", false));
+
+              android.content.SharedPreferences o = getSharedPreferences("o", 0);
+              theme.check(o.getInt("theme", 1));
+              bgc.check(o.getInt("bg", 1));
+              framec.check(o.getInt("frame", 1));
+              line.setChecked(o.getBoolean("line", true));
+              theme.setOnCheckedChangeListener((g, id) -> recreate());
+              framec.setOnCheckedChangeListener((g, id) -> preview.invalidate());
+              bgc.setOnCheckedChangeListener((g, id) -> preview.invalidate());
+              size.setProgress(o.getInt("size", 45));
+              gap.setProgress(o.getInt("gap", 20));
+              up.setProgress(o.getInt("up", 50));
+              curve.setProgress(o.getInt("curve", 15));
+              hud.setChecked(o.getBoolean("hud", false));
+              bright.setChecked(o.getBoolean("bright", false));
+              style.check(o.getInt("style", 1));
+              int saved = packages.indexOf(o.getString("pkg", ""));
+              if (saved >= 0) game.setSelection(saved);
+              pick.setText("Alege aplicatia: " + game.getItemAtPosition(game.getSelectedItemPosition()));
+
+              Button reset = new Button(this);
+              reset.setText("Reseteaza reglajele");
+              reset.setTextColor(0xFFFFFFFF);
+              reset.setStateListAnimator(null);
+              reset.setBackground(box(0xFF334155, 0xFF334155));
+              reset.setOnClickListener(v -> {
+                size.setProgress(45);
+                gap.setProgress(20);
+                up.setProgress(50);
+                curve.setProgress(15);
+                style.check(1);
+              });
+              right.addView(reset);
+              setContentView(row);
               requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
             }
 
@@ -153,241 +337,35 @@ jobs:
               w.hide(android.view.WindowInsets.Type.systemBars());
             }
 
-            RadioGroup choices(LinearLayout l, String title, String... names) {
-              TextView t = new TextView(this);
-              t.setText(title);
-              t.setTextColor(0xFF66BB6A);
-              t.setTextSize(18);
-              t.setPadding(0, 32, 0, 8);
-              l.addView(t);
-              RadioGroup g = new RadioGroup(this);
-              for (int n = 0; n < names.length; n++) {
-                RadioButton r = new RadioButton(this);
-                r.setId(n + 1);
-                r.setText(names[n]);
-                r.setTextSize(18);
-                r.setTextColor(0xFFFFFFFF);
-                g.addView(r);
+            Spinner apps() {
+              java.util.List<String> names = new java.util.ArrayList<>();
+              android.content.pm.PackageManager pm = getPackageManager();
+              java.util.List<android.content.pm.ResolveInfo> list = pm.queryIntentActivities(
+                  new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
+              list.sort((a, b) -> a.loadLabel(pm).toString().compareToIgnoreCase(b.loadLabel(pm).toString()));
+              int first = 0;
+              for (android.content.pm.ResolveInfo r : list) {
+                String id = r.activityInfo.packageName;
+                if (id.equals(getPackageName())) continue;
+                if (id.equals("com.mojang.minecraftpe")) first = packages.size();
+                packages.add(id);
+                names.add(r.loadLabel(pm).toString());
               }
-              g.check(1);
-              l.addView(g);
-              return g;
+              Spinner sp = new Spinner(this);
+              sp.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names));
+              sp.setBackground(box(0xFF37474F, 0xFF455A64));
+              sp.setSelection(first);
+              return sp;
             }
 
-            class Preview extends android.view.View {
-              final android.graphics.Paint p = new android.graphics.Paint(1);
-              Preview(android.content.Context c) { super(c); }
-              @Override protected void onDraw(android.graphics.Canvas c) {
-                c.drawColor(0xFF000000);
-                int s = style.getCheckedRadioButtonId();
-                float half = getWidth() / 2f;
-                float w = half * (s == 3 ? 0.7f : 0.9f), h = w * 0.75f;
-                for (int e = 0; e < 2; e++) {
-                  float x = half * e + (half - w) / 2, y = (getHeight() - h) / 2;
-                  float r = s == 1 ? 60 : 4;
-                  if (s == 3) {
-                    p.setColor(0xFF7E57C2);
-                    c.drawRect(x - 8, y - 8, x + w + 8, y + h + 8, p);
-                  }
-                  p.setColor(0xFF64B5F6);
-                  c.drawRoundRect(x, y, x + w, y + h, r, r, p);
-                  p.setColor(0xFF558B2F);
-                  c.drawRect(x, y + h * 0.65f, x + w, y + h - r / 2, p);
-                }
-              }
+            CheckBox check(LinearLayout l, String name) {
+              CheckBox c = new CheckBox(this);
+              c.setText(name);
+              c.setTextSize(17);
+              c.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFF22D3EE));
+              c.setTextColor(0xFFFFFFFF);
+              l.addView(c);
+              return c;
             }
 
-            SeekBar bar(LinearLayout l, String name, int max, int value) {
-              TextView t = new TextView(this);
-              t.setText(name);
-              t.setTextColor(0xFFFFFFFF);
-              t.setTextSize(16);
-              t.setPadding(0, 32, 0, 8);
-              l.addView(t);
-              SeekBar s = new SeekBar(this);
-              s.setMax(max);
-              s.setProgress(value);
-              l.addView(s);
-              return s;
-            }
-
-            void start() {
-              if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "Permite afisarea peste alte aplicatii, apoi apasa iar", Toast.LENGTH_LONG).show();
-                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:" + getPackageName())));
-                return;
-              }
-              if (!Shizuku.pingBinder()) {
-                Toast.makeText(this, "Porneste Shizuku, apoi apasa iar", Toast.LENGTH_LONG).show();
-                return;
-              }
-              if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-                Toast.makeText(this, "Permite accesul, apoi apasa iar", Toast.LENGTH_LONG).show();
-                Shizuku.requestPermission(1);
-                return;
-              }
-              Intent i = new Intent(this, VrService.class);
-              i.putExtra("size", 50 + size.getProgress());
-              i.putExtra("gap", gap.getProgress());
-              i.putExtra("style", style.getCheckedRadioButtonId());
-              i.putExtra("pkg", game.getCheckedRadioButtonId() == 2 ? "com.roblox.client" : "com.mojang.minecraftpe");
-              if (getPackageManager().getLaunchIntentForPackage(i.getStringExtra("pkg")) == null) {
-                Toast.makeText(this, "Jocul nu este instalat", Toast.LENGTH_LONG).show();
-                return;
-              }
-              hideBars();
-              startForegroundService(i);
-            }
-          }
-          EOF
-          cat > app/src/main/java/ro/vrbox/VrService.java <<'EOF'
-          package ro.vrbox;
-
-          import android.app.*;
-          import android.content.Context;
-          import android.content.Intent;
-                    import android.graphics.*;
-          import android.hardware.display.*;
-          import android.media.Image;
-          import android.media.ImageReader;
-          import rikka.shizuku.Shizuku;
-          import android.os.*;
-          import android.util.DisplayMetrics;
-          import android.view.*;
-
-          public class VrService extends Service {
-            VirtualDisplay display;
-            ImageReader reader;
-            Bitmap frame;
-            Eyes eyes;
-            int frameW, frameH, size, gap, style;
-            String pkg;
-            final Handler handler = new Handler(Looper.getMainLooper());
-
-            class Eyes extends View {
-              final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
-              Eyes(Context c) { super(c); }
-              static final int N = 20;
-              final float[] mesh = new float[(N + 1) * (N + 1) * 2];
-              Bitmap crop;
-
-              @Override protected void onDraw(Canvas c) {
-                c.drawColor(Color.BLACK);
-                if (frame == null) return;
-                int cw = frameW;
-                if (crop == null || crop.getWidth() != cw || crop.getHeight() != frameH)
-                  crop = Bitmap.createBitmap(cw, frameH, Bitmap.Config.ARGB_8888);
-                new Canvas(crop).drawBitmap(frame, -(frameW - cw) / 2f, 0, null);
-                float half = getWidth() / 2f;
-                float scale = getHeight() * 0.84f / frameH * size / 95f;
-                float w = cw * scale, h = frameH * scale, k = style == 1 ? 0.15f : 0f;
-                if (style == 3) { w *= 0.8f; h *= 0.8f; }
-                for (int eye = 0; eye < 2; eye++) {
-                  float cx = half + (eye == 0 ? -1 : 1) * (getWidth() * 0.197f + gap - 20);
-                  int i = 0;
-                  for (int y = 0; y <= N; y++) {
-                    for (int x = 0; x <= N; x++) {
-                      float nx = 2f * x / N - 1, ny = 2f * y / N - 1;
-                      float f = (1 + k) / (1 + k * (nx * nx + ny * ny));
-                      mesh[i++] = cx + nx * f * w / 2;
-                      mesh[i++] = getHeight() / 2f + ny * f * h / 2;
-                    }
-                  }
-                  c.save();
-                  c.clipRect(half * eye, 0, half * (eye + 1), getHeight());
-                  if (style == 3) {
-                    paint.setColor(0xFF7E57C2);
-                    c.drawRect(cx - w / 2 - 8, getHeight() / 2f - h / 2 - 8, cx + w / 2 + 8, getHeight() / 2f + h / 2 + 8, paint);
-                  }
-                  c.drawBitmapMesh(crop, N, N, mesh, 0, null, 0, paint);
-                  c.restore();
-                }
-                paint.setColor(Color.WHITE);
-                c.drawRect(half - 1, getHeight() * 0.65f, half + 1, getHeight(), paint);
-              }
-            }
-
-            @Override public int onStartCommand(Intent i, int flags, int id) {
-              if (i == null || "stop".equals(i.getAction())) { stopSelf(); return START_NOT_STICKY; }
-              if (display != null) return START_NOT_STICKY;
-              size = i.getIntExtra("size", 90);
-              gap = i.getIntExtra("gap", 20);
-              style = i.getIntExtra("style", 1);
-              pkg = i.getStringExtra("pkg");
-
-              getSystemService(NotificationManager.class).createNotificationChannel(
-                  new NotificationChannel("vr", "VR", NotificationManager.IMPORTANCE_LOW));
-              PendingIntent stop = PendingIntent.getService(this, 0,
-                  new Intent(this, VrService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE);
-              Notification n = new Notification.Builder(this, "vr")
-                  .setSmallIcon(android.R.drawable.ic_media_play)
-                  .setContentTitle("VR pornit")
-                  .setContentText("Apasa aici ca sa opresti")
-                  .setContentIntent(stop).build();
-              startForeground(1, n);
-
-              eyes = new Eyes(this);
-              WindowManager.LayoutParams p = new WindowManager.LayoutParams(-1, -1,
-                  WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                  WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                  | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                  | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                  PixelFormat.OPAQUE);
-              eyes.setOnLongClickListener(v -> { stopSelf(); return true; });
-              p.screenOrientation = 0; // fixed landscape
-              eyes.setKeepScreenOn(true);
-              p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-              getSystemService(WindowManager.class).addView(eyes, p);
-
-              reader = ImageReader.newInstance(frameW = 720, frameH = 720, PixelFormat.RGBA_8888, 3);
-              reader.setOnImageAvailableListener(r -> {
-                try (Image img = r.acquireLatestImage()) {
-                  if (img == null) return;
-                  Image.Plane plane = img.getPlanes()[0];
-                  int stride = plane.getRowStride() / plane.getPixelStride();
-                  if (frame == null || frame.getWidth() != stride)
-                    frame = Bitmap.createBitmap(stride, frameH, Bitmap.Config.ARGB_8888);
-                  frame.copyPixelsFromBuffer(plane.getBuffer());
-                  eyes.invalidate();
-                }
-              }, handler);
-              display = getSystemService(DisplayManager.class).createVirtualDisplay("vr", frameW, frameH, 240,
-                  reader.getSurface(), DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
-                  | DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION
-                  | DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
-              launch(display.getDisplay().getDisplayId());
-              return START_NOT_STICKY;
-            }
-
-            void launch(int displayId) {
-              try {
-                Intent mc = getPackageManager().getLaunchIntentForPackage(pkg);
-                String cmd = "am force-stop " + pkg + "; am start --display " + displayId
-                    + " -n '" + mc.getComponent().flattenToString() + "'; sleep 6; input -d " + displayId + " tap 3 3";
-                java.lang.reflect.Method m = Shizuku.class.getDeclaredMethod(
-                    "newProcess", String[].class, String[].class, String.class);
-                m.setAccessible(true);
-                m.invoke(null, new String[]{"sh", "-c", cmd}, null, null);
-              } catch (Exception e) {
-                android.widget.Toast.makeText(this, "Eroare: " + e, android.widget.Toast.LENGTH_LONG).show();
-                stopSelf();
-              }
-            }
-
-            @Override public void onDestroy() {
-              handler.removeCallbacksAndMessages(null);
-              if (eyes != null) getSystemService(WindowManager.class).removeView(eyes);
-              if (display != null) display.release();
-              if (reader != null) reader.close();
-            }
-
-            @Override public IBinder onBind(Intent i) { return null; }
-          }
-          EOF
-      - name: Construieste APK
-        run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: VRBox-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+            RadioGroup choices(LinearLayout l, String title, String..
