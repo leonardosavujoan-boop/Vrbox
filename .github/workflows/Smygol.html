@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smygol</title>
+<meta name="claude:search" content="Smygol este un asistent AI în limba română, asemănător cu un chatbot de tip Gemini. Îi poți scrie sau vorbi, iar el îți răspunde și poate citi răspunsul cu voce tare. Poate căuta pe web, scrie cod și face desene SVG.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6f4;--card:#fff;--ink:#12302c;--mute:#52706b;--a:#0f8b7c;--on:#fff;--b:#ffcf4a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d211f;--card:#16332f;--ink:#e6f4f1;--mute:#9bbab5;--a:#4fd1bd;--on:#08201c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d211f;--card:#16332f;--ink:#e6f4f1;--mute:#9bbab5;--a:#4fd1bd;--on:#08201c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;display:flex;flex-direction:column;max-width:720px;margin:auto;padding:0 14px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0}
+h1{font:800 26px 'Baloo 2',system-ui;margin:0;flex:1}
+.orb{width:48px;height:48px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%2288%22%20r%3D%2272%22%20fill%3D%22%231f4d00%22/%3E%3Cg%20stroke%3D%22%231f4d00%22%20stroke-width%3D%2224%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M40%20105%2020%20138M160%20105l20%2033M76%20145v38M124%20145v40%22/%3E%3C/g%3E%3Ccircle%20cx%3D%2274%22%20cy%3D%2272%22%20r%3D%2212%22%20fill%3D%22%23f8f800%22/%3E%3Ccircle%20cx%3D%22124%22%20cy%3D%2274%22%20r%3D%2212%22%20fill%3D%22%23f8f800%22/%3E%3C/svg%3E") center/contain no-repeat}.orb i{display:none}
+.busy{animation:w .5s infinite alternate}
+@keyframes w{to{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.busy{animation:none}}
+button{font:700 14px Nunito,system-ui;border:0;border-radius:12px;padding:10px 12px;background:var(--card);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.5}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--a)}
+[aria-pressed=true]{background:var(--b);color:#12302c}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:8px 0}
+#hero{text-align:center;margin:auto 0 0;padding:16px 0}
+#hero .orb{display:inline-flex;transform:scale(2.2);margin:30px 0 40px}
+#hero h2{font:800 30px/1.2 'Baloo 2',system-ui;margin:0}
+#hero p{color:var(--mute);margin:4px 0}
+.m{padding:12px 16px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:90%;flex-shrink:0}
+.u{align-self:flex-end;background:var(--a);color:var(--on);border-bottom-right-radius:6px}
+.s{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
+.m img{display:block;width:100%;border-radius:12px;background:#fff}
+.m a{display:block;color:var(--a)}
+pre{white-space:pre;overflow-x:auto;background:var(--bg);padding:10px;border-radius:10px;font-size:13px;margin:8px 0}
+#ideas{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ideas button{text-align:left;padding:14px}
+#note{color:var(--mute);font-size:14px;min-height:1.5em;margin:2px 0}
+form{display:flex;gap:6px;background:var(--card);border-radius:22px;padding:6px;margin-bottom:12px;align-items:flex-end}
+textarea{flex:1;min-width:0;resize:none;border:0;border-radius:14px;padding:10px;font:inherit;background:transparent;color:var(--ink)}
+select{flex:1;min-width:0;border:0;border-radius:12px;padding:9px;font:inherit;background:var(--card);color:var(--ink)}iframe{display:block;width:100%;aspect-ratio:4/3;border:0;border-radius:12px;background:#000;margin:8px 0}
+#side{position:fixed;top:0;bottom:0;left:0;width:min(300px,85vw);z-index:5;background:var(--card);box-shadow:0 0 0 100vmax #0007;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));overflow-y:auto;display:flex;flex-direction:column;gap:6px}#side[hidden]{display:none}#side div{display:flex;gap:4px}#side div button:first-child{flex:1;min-width:0;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#side button{background:var(--bg)}
+#side button{background:transparent;font-weight:400;text-align:left}#side button:hover,#side .on{background:var(--bg)}#side strong{font:800 22px 'Baloo 2',system-ui}#side small{color:var(--mute);margin-top:10px}#side input{border:0;border-radius:12px;padding:10px;font:inherit;background:var(--bg);color:var(--ink)}#side>*{flex-shrink:0}#tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}#tools button{border-radius:99px;padding:7px 12px}#menu,#new{background:transparent;font-size:20px}h1{text-align:center}
+#more{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;max-height:40vh;overflow-y:auto}#more[hidden]{display:none}.act{display:flex;gap:6px;margin-top:8px}.act button{background:var(--bg);padding:6px 10px}
+#send{background:var(--a);color:var(--on)}
+</style>
+</head>
+<body>
+<nav id="side" hidden aria-label="Conversații salvate"></nav><header><button id="menu" aria-label="Conversații">☰</button><div class="orb" id="orb"><i></i><i></i></div><h1>Smygol</h1><button id="new" aria-label="Chat nou">✎</button></header>
+<main id="log" aria-live="polite"></main>
+<p id="note"></p>
+<div id="more" hidden></div><div id="tools"><button id="plus" aria-expanded="false">✨ Unelte</button><button id="deep" aria-pressed="false">🧠 Profund</button><button id="web" aria-pressed="false" hidden>🔎 Web</button><button id="voice" aria-pressed="false">🔇 Voce</button></div><form id="f"><button type="button" id="clip" aria-label="Adaugă o poză" hidden>📎</button><input type="file" id="file" accept="image/*" hidden><button type="button" id="mic" aria-label="Vorbește">🎤</button><textarea id="q" rows="1" placeholder="Întreabă-l pe Smygol…" aria-label="Mesajul tău"></textarea><button id="send">Trimite</button></form>
+<script>
+const $=id=>document.getElementById(id),log=$('log'),q=$('q'),note=$('note');
+let pics=[],deep=false,chats=[],cur=null,web=false,chat=[],speak=false,busy=false,ctl,sample;
+const ready=(window.claude?claude.use('sample'):Promise.resolve(null)).then(async s=>{sample=s;try{if(s&&(await s.limits()).webSearch){$('web').hidden=false}}catch(e){}});
+ready.then(async()=>{try{if(sample&&(await sample.limits()).images)$('clip').hidden=false}catch(e){}});
+$('clip').onclick=()=>$('file').click();
+$('file').onchange=()=>{pics=[...$('file').files];$('file').value='';if(pics.length)note.textContent='Poză atașată: '+pics[0].name+'. Scrie întrebarea.'};
+$('deep').onclick=e=>{deep=!deep;e.target.setAttribute('aria-pressed',deep)};
+try{chats=JSON.parse(localStorage.getItem('smygol'))||[]}catch(e){}
+function list(){const h=$('side');h.textContent='';const mk=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;return b};
+const brand=document.createElement('strong');brand.textContent='Smygol';
+const find=document.createElement('input');find.placeholder='🔍 Caută în conversații';find.setAttribute('aria-label','Caută în conversații');
+const label=document.createElement('small');label.textContent=chats.length?'Recente':'Nu ai încă nicio conversație salvată.';
+const box=document.createElement('nav');
+const fill=()=>{box.textContent='';chats.filter(c=>c.t.toLowerCase().includes(find.value.toLowerCase())).forEach(c=>{const row=document.createElement('div');const open=mk(c.t,()=>open_(c));if(c===cur)open.className='on';const del=mk('🗑',()=>{if(busy)return;if(del.textContent==='🗑'){del.textContent='Ștergi?';return}chats.splice(chats.indexOf(c),1);store();if(cur===c)start();else list()});del.setAttribute('aria-label','Șterge conversația');row.append(open,del);box.append(row)})};
+find.oninput=fill;fill();
+h.append(brand,mk('✎ Chat nou',()=>{h.hidden=true;$('new').click()}),find,label,box,mk('✕ Închide meniul',()=>h.hidden=true))}
+function store(){try{localStorage.setItem('smygol',JSON.stringify(chats))}catch(e){}}
+function open_(c){if(busy)return;start();cur=c;chat=[...c.m];log.textContent='';chat.forEach(m=>{const d=bubble(m.role==='user'?'u':'s',m.content);if(m.role!=='user')render(d,m.content)});$('side').hidden=true}
+$('menu').onclick=()=>{list();$('side').hidden=false};
+function save(){if(!cur){cur={t:chat[0].content.slice(0,40)};chats.unshift(cur)}cur.m=chat;chats.length=Math.min(chats.length,30);store();list()}
+$('web').onclick=e=>{web=!web;e.target.setAttribute('aria-pressed',web)};
+function btn(t,code){const b=document.createElement('button');b.textContent=t;b.onclick=async()=>{try{await navigator.clipboard.writeText(code);b.textContent='Copiat'}catch(e){b.textContent='Selectează și copiază manual'}};return b}
+let ac,acStop;
+function hz(n){if(typeof n==='number')return n;const m=/^([A-G])([#b]?)(\d)$/.exec(n);if(!m)return 0;const k={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);return 440*2**((k-9)/12+m[3]-4)}
+function play(j){const A=window.AudioContext||window.webkitAudioContext;if(!A){note.textContent='Aici nu se poate reda sunet.';return}
+halt();ac=new A();ac.resume();const beat=60/Math.min(Math.max(+j.tempo||110,30),300);
+j.tracks.slice(0,6).forEach(tr=>{let t=ac.currentTime+.1;tr.notes.slice(0,600).forEach(([n,d,to])=>{const len=Math.min(Math.max(+d||1,.05),16)*beat,g=ac.createGain();let src=null;
+if(n==='noise'){src=ac.createBufferSource();const buf=ac.createBuffer(1,Math.ceil(ac.sampleRate*len),ac.sampleRate),x=buf.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;src.buffer=buf}
+else if(hz(n)){src=ac.createOscillator();src.type=['sine','square','sawtooth','triangle'].includes(tr.wave)?tr.wave:'triangle';src.frequency.setValueAtTime(hz(n),t);if(to&&hz(to))src.frequency.exponentialRampToValueAtTime(hz(to),t+len)}
+if(src){const v=.5/j.tracks.length;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);src.connect(g).connect(ac.destination);src.start(t);src.stop(t+len)}t+=len})})}
+function halt(){if(ac){ac.close();ac=null}}
+function player(el,code){let j;try{j=JSON.parse(code);if(!j.tracks.every(t=>Array.isArray(t.notes)))throw 0}catch(e){el.append('Melodia nu a ieșit bine. Cere-o din nou.');return}
+const a=document.createElement('button'),b=document.createElement('button');a.textContent='▶ Ascultă '+(j.title||'melodia');b.textContent='⏹ Oprește';a.onclick=()=>{try{play(j)}catch(e){note.textContent='Melodia nu a putut fi redată. Cere-o din nou.'}};b.onclick=halt;el.append(a,b)}
+function actions(el,t){const plain=t.split('```').filter((_,i)=>!(i%2)).join(' ').trim();if(!plain)return;const d=document.createElement('div');d.className='act';const l=document.createElement('button');l.textContent='🔊 Ascultă';l.onclick=()=>{const old=speak;speak=true;say(plain);speak=old};d.append(btn('📋 Copiază',plain),l);el.append(d)}
+function render(el,t){setTimeout(()=>actions(el,t));el.textContent='';t.split('```').forEach((part,i)=>{if(!(i%2)){if(part.trim())el.append(part.trim());return}
+const nl=part.indexOf('\n'),lang=part.slice(0,nl).trim(),code=part.slice(nl+1).trim();
+if(lang==='melody')player(el,code);else if(lang==='svg'){const im=new Image();im.alt='Desen făcut de Smygol';im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(code);el.append(im,btn('Copiază desenul',code))}
+else{if(lang==='html'){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.title='Video';f.srcdoc=code;const again=document.createElement('button');again.textContent='↻ Reia';again.onclick=()=>{f.srcdoc=code};el.append(f,again)}
+else{const pre=document.createElement('pre');pre.textContent=code;el.append(pre,btn('Copiază codul',code))}}})}
+function bubble(c,t){const d=document.createElement('div');d.className='m '+c;d.textContent=t;log.append(d);log.scrollTop=log.scrollHeight;return d}
+function start(){log.textContent='';chat=[];cur=null;pics=[];list();const h=document.createElement('div');h.id='hero';h.innerHTML='<div class="orb"><i></i><i></i></div><h2>Salut, eu sunt Smygol!</h2><p>Ce facem astăzi?</p>';log.append(h);
+const box=document.createElement('div');box.id='ideas';
+['Desenează un dragon simpatic','Compune o melodie veselă','Dă-mi o idee de joc','Ce știri sunt azi?','Explică-mi fracțiile'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>send(t);box.append(b)});log.append(box)}
+function say(t){const y=window.speechSynthesis;if(!speak||!y)return;y.cancel();const v=y.getVoices().find(x=>x.lang.startsWith('ro'));(t.match(/[^.!?\n]{1,180}[.!?\n]*/g)||[]).forEach(part=>{const u=new SpeechSynthesisUtterance(part);u.lang='ro-RO';if(v)u.voice=v;y.speak(u)})}
+async function send(text){text=text.trim();if(!text||busy)return;busy=true;$('send').disabled=true;note.textContent='';$('ideas')?.remove();$('hero')?.remove();
+bubble('u',text);q.value='';const out=bubble('s','Se generează…');$('orb').classList.add('busy');const mine=ctl=new AbortController();
+try{await ready;if(!sample)throw{code:'none'};
+const msgs=[...chat.slice(-20),{role:'user',content:text}];
+msgs[0]={role:'user',content:'Instrucțiuni: ești Smygol, un asistent AI inteligent și precis. Răspunde direct la întrebare din prima propoziție, fără introduceri; fii scurt la întrebări simple și detaliat doar când e nevoie. Vorbești cald și natural, ca un prieten: reacționezi la ce spune omul, ești vesel când se potrivește și continui conversația cu o întrebare atunci când are rost. Nu pomeni de cod, programare sau cum funcționezi tehnic și nu arăta cod decât dacă utilizatorul cere explicit. Excepție: la cererea unui desen, video, melodie sau sunet, dă doar blocul cerut, cu o scurtă prezentare fără termeni tehnici. Data de azi: '+new Date().toLocaleDateString('ro-RO')+'. Gândește atent înainte de a răspunde, verifică pas cu pas calculele și codul, nu inventa fapte, spune când nu ești sigur și pune o întrebare dacă cererea e neclară. Răspunde în limba utilizatorului (implicit română), clar și scurt, fără markdown, cu excepția blocurilor de cod între ```. Când scrii cod, dă cod complet, corect și funcțional. Când ți se cere o imagine sau un desen, răspunde cu un SVG detaliat și colorat, cu xmlns și viewBox, într-un bloc ```svg, cu compoziție complexă: fundal, degradeuri, umbre, lumini și multe detalii. Când ți se cere un video sau o animație, scrie un singur fișier HTML complet într-un bloc ```html, fără resurse externe: canvas care umple fereastra, mai multe scene cronometrate cu tranziții, subtitrări, bară de progres și buton de pauză, cu durata cerută (implicit 2 minute). Când ți se cere o melodie, un cântec sau un efect sonor, dă un bloc ```melody cu JSON valid, fără comentarii: {"title":"...","tempo":110,"tracks":[{"wave":"triangle","notes":[["C4",1],["R",0.5],["E4",1]]}]}. Fiecare notă este [notă ca C4 sau F#3, frecvență în Hz, "R" pauză sau "noise" zgomot; durata în bătăi; opțional nota spre care alunecă]. Pentru melodii folosește 2-3 piste (melodie, bas, ritm) și cel puțin 16 măsuri; pentru efecte, câteva note scurte. La explicații, dă răspunsuri detaliate, cu exemple.\n\n'+msgs[0].content};
+const o={cache:false,...((deep||/desen|deseneaz|video|anima|joc|cod|melodi|sunet|calcul|problem/i.test(text))&&{modelTier:'complex'}),webSearch:web,signal:mine.signal};if(pics.length){o.images=pics}
+let r=await sample(msgs,o);
+if(deep&&mine===ctl){out.textContent='Verific și îmbunătățesc răspunsul…';try{const v=await sample([...msgs,{role:'assistant',content:r.text},{role:'user',content:'Verifică critic răspunsul tău: greșeli, erori în cod, detalii lipsă. Scrie doar varianta finală, îmbunătățită și completă, fără să menționezi verificarea.'}],o);if(!v.truncated)r={...v,sources:v.sources?.length?v.sources:r.sources}}catch(e){if(mine!==ctl)return}}
+if(mine!==ctl)return;
+if(mine!==ctl)return;render(out,r.text);setTimeout(()=>log.scrollTop=out.offsetTop-log.offsetTop,50);(r.sources||[]).slice(0,5).forEach(x=>{if(!/^https?:\/\//.test(x.url))return;const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.textContent=x.title||x.url;out.append(a)});chat.push({role:'user',content:text},{role:'assistant',content:r.text});pics=[];save();if(r.truncated)note.textContent='Răspunsul a fost tăiat. Cere o variantă mai scurtă sau pe părți.';say(r.text.split('```').filter((_,i)=>!(i%2)).join(' '))}
+catch(e){if(mine!==ctl)return;out.textContent=e.code==='rate_limited'?'Prea multe întrebări deodată. Mai încearcă peste puțin.':e.code==='none'||e.code==='not_granted'?'Smygol nu poate răspunde aici. Deschide aplicația în Claude și permite accesul la AI.':'Nu am primit răspunsul. Trimite întrebarea din nou.';q.value=text}
+finally{if(mine===ctl){busy=false;$('send').disabled=false;$('orb').classList.remove('busy')}}}
+$('f').onsubmit=e=>{e.preventDefault();send(q.value)};
+q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send(q.value)}};
+$('new').onclick=()=>{halt();ctl?.abort();ctl=null;busy=false;$('send').disabled=false;$('orb').classList.remove('busy');window.speechSynthesis?.cancel();start();note.textContent='Ai început un chat nou.';q.focus()};
+$('voice').onclick=()=>{if(!window.speechSynthesis){note.textContent='Telefonul sau aplicația aceasta nu poate citi cu voce tare. Încearcă într-un browser.';return}speak=!speak;const v=$('voice');v.textContent=speak?'🔊 Voce':'🔇 Voce';v.setAttribute('aria-pressed',speak);note.textContent=speak?'Vocea este pornită.':'Vocea este oprită.';if(speak)say('Vocea este pornită.');else speechSynthesis.cancel()};
+let dict=null,on=false;
+(window.claude?claude.use('dictation'):Promise.resolve(null)).then(d=>{if(!d)return;dict=d;d.onPartial(({text})=>note.textContent=text);d.onFinal(({text})=>{q.value=(q.value+' '+text).trim()});d.onState(({state})=>{on=state!=='idle';$('mic').textContent=on?'⏹':'🎤';note.textContent=on?'Te ascult… apasă ⏹ când termini.':''})}).catch(()=>{});
+$('mic').onclick=()=>{if(!dict){note.textContent='Aici folosește microfonul de pe tastatura telefonului.';q.focus();return}if(on)dict.stop().then(()=>send(q.value)).catch(()=>{});else dict.start().catch(()=>{note.textContent='Nu am acces la microfon. Poți scrie sau folosi microfonul tastaturii.'})};
+[['📖 Poveste','Spune-mi o poveste despre '],['🌍 Traduce','Tradu în engleză: '],['🎓 Teme','Explică-mi pas cu pas: '],['❓ Quiz','Fă-mi un quiz cu 5 întrebări, pune-le pe rând, despre '],['🎮 Joc','Hai să jucăm un joc în chat: '],['🕹️ Joc de apăsat','Creează un joc interactiv într-un fișier HTML despre '],['🍳 Rețetă','Dă-mi o rețetă cu '],['📅 Plan','Fă-mi un plan pentru '],['✉️ Mesaj','Ajută-mă să scriu un mesaj către '],['💡 Idei','Dă-mi 10 idei pentru '],['🎨 Desen','Desenează '],['🎵 Melodie','Compune o melodie despre ']].forEach(([n,t])=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{q.value=t;$('more').hidden=true;$('plus').setAttribute('aria-expanded',false);q.focus()};$('more').append(b)});
+$('plus').onclick=()=>{const m=$('more');m.hidden=!m.hidden;$('plus').setAttribute('aria-expanded',!m.hidden)};
+start();
+</script>
+</body>
+</html>
